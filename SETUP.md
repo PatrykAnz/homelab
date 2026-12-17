@@ -144,3 +144,23 @@ Start stack:
 ```bash
 docker compose up -d
 ```
+
+## KOReader Sync Setup
+
+WebDAV target for KOReader's reading statistics. The e-reader syncs over the LAN only.
+
+Remove .example from file and set the host's LAN address:
+.env.example -> .env
+
+Create the WebDAV login (bcrypt hash; the password is read from the prompt, not from arguments):
+
+```bash
+cd host-services/koreader-sync
+mkdir -p data secrets
+(umask 077; docker run --rm -it httpd:2.4-alpine htpasswd -nB koreader > secrets/htpasswd)
+docker compose up -d
+```
+
+In KOReader: Reading statistics → Settings → Cloud sync → WebDAV at `http://<LAN address>:8090/`,
+then Profiles → new profile with the action "Reading statistics: synchronize", auto-executed
+on book closing and on wake-up.

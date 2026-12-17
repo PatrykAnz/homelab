@@ -1,0 +1,6 @@
+# Synced reading statistics
+data/
+
+# Secrets
+secrets/*
+!secrets/*.example
