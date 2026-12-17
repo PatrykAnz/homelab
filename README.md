@@ -32,6 +32,8 @@ PR-driven Terraform workflows via GitHub Actions with OIDC (no stored credential
 
 **Home Automation:** Mosquitto (MQTT), Zigbee2MQTT, Home Assistant (Docker on host)
 
+**KOReader Sync:** WebDAV (rclone) for e-reader reading statistics (Docker on host, LAN only)
+
 ## Access
 
 All services via Tailscale:
@@ -42,3 +44,5 @@ All services via Tailscale:
 | MQTT           | `1884`  |
 | Zigbee2MQTT    | `8080`  |
 | Home Assistant | `8123`  |
+
+KOReader Sync WebDAV (`8090`) listens on the LAN address only, for the e-reader.

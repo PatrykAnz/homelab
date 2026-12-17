@@ -1,0 +1,38 @@
+name: koreader-sync
+
+# WebDAV target for KOReader's "Reading statistics: synchronize". KOReader downloads
+# statistics.sqlite3, merges it with its local copy and uploads the result, so ./data
+# always holds the full reading history.
+
+secrets:
+  htpasswd:
+    file: ./secrets/htpasswd
+
+services:
+  webdav:
+    image: rclone/rclone:1.76.1
+    restart: unless-stopped
+    user: "1000:1000" # owner of ./data on the host, so host scripts can read it
+    command:
+      - serve
+      - webdav
+      - /data
+      - --addr=:8080
+      - --htpasswd=/run/secrets/htpasswd
+      - --config=/dev/null
+      - --log-level=INFO
+    # Published on the LAN address only: the e-reader has no Tailscale. Docker-published
+    # ports bypass ufw, so WEBDAV_BIND is what limits exposure.
+    ports:
+      - "${WEBDAV_BIND}:8090:8080"
+    secrets:
+      - htpasswd
+    volumes:
+      - ./data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
