@@ -26,7 +26,7 @@ Terraform modules: Key Vault, storage (tfstate), user-assigned identity (OIDC), 
 
 ## Delivery
 
-PR-driven Terraform workflows via GitHub Actions with OIDC (no stored credentials). Plan on PR, apply on merge.
+PR-driven Terraform workflows via GitHub Actions with OIDC (no stored credentials). Validate on PR; plan on merge, then apply after approval.
 
 ## Services
 
@@ -36,13 +36,16 @@ PR-driven Terraform workflows via GitHub Actions with OIDC (no stored credential
 
 ## Access
 
-All services via Tailscale:
+| Service        | Address                 | Reachable from |
+| -------------- | ----------------------- | -------------- |
+| ArgoCD         | `8444` (HTTPS)          | Tailscale      |
+| Home Assistant | `8123`, `8443` (HTTPS)  | Tailscale      |
+| Grafana        | `grafana.homelab.local` | Tailscale, LAN |
+| KOReader Sync  | `8090`                  | LAN            |
+| MQTT           | `127.0.0.1:1884`        | Host only      |
+| Zigbee2MQTT    | `127.0.0.1:8080`        | Host only      |
 
-| Service        | Port    |
-| -------------- | ------- |
-| ArgoCD         | `30443` |
-| MQTT           | `1884`  |
-| Zigbee2MQTT    | `8080`  |
-| Home Assistant | `8123`  |
+HTTPS ports are published with `tailscale serve`. Reach Zigbee2MQTT through an SSH tunnel:
+`ssh -L 8080:127.0.0.1:8080 <user>@homelab01`.
 
 KOReader Sync WebDAV (`8090`) listens on the LAN address only, for the e-reader.

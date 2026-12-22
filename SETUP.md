@@ -23,13 +23,48 @@ Required secrets in Azure Key Vault:
 
 ## Bootstrap
 
-Install dependencies and bootstrap ArgoCD:
+Install the local tooling, ArgoCD and External Secrets Operator:
 
 ```bash
 pip install -r requirements.txt
 pre-commit install
+kubectl create namespace argocd
+kubectl apply -k bootstrap/argocd --server-side --force-conflicts
+helm repo add external-secrets https://charts.external-secrets.io
+helm install external-secrets external-secrets/external-secrets \
+  --version 2.15.0 --namespace external-secrets --create-namespace
+```
+
+Create the secret store ([External Secrets](#external-secrets-azure-key-vault)), then hand the
+cluster over to GitOps:
+
+```bash
 kubectl apply -f bootstrap/application-homelab.yaml
 ```
+
+### ArgoCD access
+
+ArgoCD has no NodePort. Publish it to the tailnet from the K3s host:
+
+```bash
+ARGOCD_IP=$(kubectl -n argocd get svc argocd-server -o jsonpath='{.spec.clusterIP}')
+sudo tailscale serve --bg --https=8444 "https+insecure://$ARGOCD_IP:443"
+```
+
+Repeat this if the Service is ever recreated, because its ClusterIP changes.
+
+### ArgoCD upgrade
+
+The version is pinned in `bootstrap/argocd/kustomization.yaml` and applied by hand:
+
+1. Read the [upgrade notes](https://argo-cd.readthedocs.io/en/stable/operator-manual/upgrading/overview/)
+   for every minor version between the running and the target one, and check that the target
+   supports the K3s version.
+2. Check how ArgoCD was installed: `helm -n argocd list`. If it lists a release, upgrade with Helm
+   instead; the manifests below would conflict with it.
+3. Back up: `argocd admin export -n argocd > ~/argocd-backup.yaml`. It contains secrets; keep it out
+   of the repository.
+4. Apply: `kubectl apply -k bootstrap/argocd --server-side --force-conflicts`.
 
 ## External Secrets (Azure Key Vault)
 
