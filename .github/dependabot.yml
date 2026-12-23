@@ -7,3 +7,23 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  - package-ecosystem: terraform
+    directory: /infra/terraform
+    schedule:
+      interval: monthly
+    groups:
+      terraform:
+        patterns: ["*"]
+
+  - package-ecosystem: docker-compose
+    directories:
+      - /host-services/home-automation
+      - /host-services/koreader-sync
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
