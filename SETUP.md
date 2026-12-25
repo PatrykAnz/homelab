@@ -138,6 +138,20 @@ kubectl get clustersecretstore azure-key-vault-store   # STATUS must be Valid / 
 - `terraform output external_secrets_password_expires` is the hard deadline. Put a calendar
   reminder a month before `rotation_due` and run plan/apply then, not on the expiry day.
 
+## Alerts on the phone
+
+Alertmanager posts critical and warning alerts to a Home Assistant webhook, which forwards them to the
+phone. The webhook address works like a password, so it lives only in a Kubernetes Secret. Create it
+before the first sync, because the Alertmanager pod does not start without it:
+
+```bash
+read -rsp "Webhook URL: " URL   # http://<LAN address>:8123/api/webhook/<long random ID>
+printf '%s' "$URL" | kubectl -n monitoring create secret generic alertmanager-webhook --from-file=url=/dev/stdin
+```
+
+In Home Assistant, add an automation with a `webhook` trigger using the same ID (`local_only: true`) and
+a `notify.mobile_app_<phone>` action that reads `trigger.json.alerts`.
+
 ## CI/CD Setup
 
 The public workflow reports only whether the plan has changes. It does not publish plan output or

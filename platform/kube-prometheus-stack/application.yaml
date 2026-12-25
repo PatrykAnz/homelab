@@ -37,12 +37,18 @@ spec:
 
         prometheus-node-exporter:
           enabled: true
+          resources:
+            limits:
+              memory: 128Mi
           tolerations:
             - operator: Exists
           hostRootFsMount:
             enabled: false
 
         prometheusOperator:
+          resources:
+            limits:
+              memory: 256Mi
           admissionWebhooks:
             failurePolicy: Ignore
 
@@ -63,6 +69,11 @@ spec:
               memory: 512Mi
             limits:
               memory: 1Gi
+
+          sidecar:
+            resources:
+              limits:
+                memory: 256Mi
 
           service:
             type: ClusterIP
@@ -93,7 +104,32 @@ spec:
 
         alertmanager:
           enabled: true
+          config:
+            route:
+              group_by: [alertname, namespace]
+              receiver: phone
+              repeat_interval: 24h
+              routes:
+                - receiver: "null"
+                  matchers:
+                    - alertname =~ "Watchdog|InfoInhibitor"
+                - receiver: "null"
+                  matchers:
+                    - severity = "info"
+            receivers:
+              - name: "null"
+              # Home Assistant forwards these to the phone (see SETUP.md).
+              - name: phone
+                webhook_configs:
+                  - url_file: /etc/alertmanager/secrets/alertmanager-webhook/url
           alertmanagerSpec:
+            secrets:
+              - alertmanager-webhook
+            resources:
+              requests:
+                memory: 64Mi
+              limits:
+                memory: 256Mi
             storage:
               volumeClaimTemplate:
                 spec:
@@ -104,6 +140,9 @@ spec:
 
         kube-state-metrics:
           enabled: true
+          resources:
+            limits:
+              memory: 256Mi
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
