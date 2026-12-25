@@ -71,10 +71,11 @@ pip install -r requirements.txt
 pre-commit install
 kubectl create namespace argocd
 kubectl create namespace monitoring   # Grafana's ExternalSecret needs it before the chart does
-kubectl apply -k bootstrap/argocd --server-side --force-conflicts
-helm repo add external-secrets https://charts.external-secrets.io
-helm install external-secrets external-secrets/external-secrets \
-  --version 0.20.4 --namespace external-secrets --create-namespace
+helm install argocd argo-cd --repo https://argoproj.github.io/argo-helm \
+  --version 10.20.14 --namespace argocd -f bootstrap/argocd/values.yaml
+helm install external-secrets external-secrets --repo https://charts.external-secrets.io \
+  --version 2.15.0 --namespace external-secrets --create-namespace \
+  -f bootstrap/external-secrets/values.yaml
 ```
 
 Create the secret store ([External Secrets](#external-secrets-azure-key-vault)), then hand the
@@ -95,18 +96,21 @@ sudo tailscale serve --bg --https=8444 "https+insecure://$ARGOCD_IP:443"
 
 Repeat this if the Service is ever recreated, because its ClusterIP changes.
 
-### ArgoCD upgrade
+### Upgrades of ArgoCD and External Secrets
 
-The version is pinned in `bootstrap/argocd/kustomization.yaml` and applied by hand:
+ArgoCD does not manage these two, so upgrade them by hand:
 
-1. Read the [upgrade notes](https://argo-cd.readthedocs.io/en/stable/operator-manual/upgrading/overview/)
-   for every minor version between the running and the target one, and check that the target
-   supports the K3s version.
-2. Check how ArgoCD was installed: `helm -n argocd list`. If it lists a release, upgrade with Helm
-   instead; the manifests below would conflict with it.
-3. Back up: `argocd admin export -n argocd > ~/argocd-backup.yaml`. It contains secrets; keep it out
-   of the repository.
-4. Apply: `kubectl apply -k bootstrap/argocd --server-side --force-conflicts`.
+1. Read the notes for every minor version in between
+   ([ArgoCD](https://argo-cd.readthedocs.io/en/stable/operator-manual/upgrading/overview/),
+   [External Secrets](https://github.com/external-secrets/external-secrets/releases)) and check that the
+   target supports the K3s version.
+2. Back up to a directory outside the repository, because the files contain secrets:
+   `argocd admin export -n argocd` and `kubectl get clustersecretstore,externalsecret -A -o yaml`.
+3. Run the `helm install` command from [Bootstrap](#bootstrap) with `helm upgrade` instead, the new
+   `--version` and `--rollback-on-failure`, then update the version in this file.
+
+ArgoCD 3 recognizes its resources by an annotation. Resources created before that and later removed from
+Git stay in the cluster, so check after removing something, and delete the leftovers by hand.
 
 ## External Secrets (Azure Key Vault)
 

@@ -1,0 +1,29 @@
+# helm chart argo/argo-cd. Limits are about twice the highest use seen in 30 days.
+controller:
+  resources:
+    limits:
+      memory: 1Gi
+repoServer:
+  resources:
+    limits:
+      memory: 1Gi
+server:
+  resources:
+    limits:
+      memory: 256Mi
+dex:
+  resources:
+    limits:
+      memory: 256Mi
+redis:
+  resources:
+    limits:
+      memory: 128Mi
+applicationSet:
+  resources:
+    limits:
+      memory: 256Mi
+notifications:
+  resources:
+    limits:
+      memory: 256Mi
