@@ -82,8 +82,12 @@ Create the secret store ([External Secrets](#external-secrets-azure-key-vault)),
 cluster over to GitOps:
 
 ```bash
+kubectl apply -f bootstrap/projects.yaml
 kubectl apply -f bootstrap/application-homelab.yaml
 ```
+
+`bootstrap/projects.yaml` lists the chart repositories, namespaces and cluster-wide kinds ArgoCD may
+use. A new chart from another place needs a line there first, applied by hand.
 
 ### ArgoCD access
 
