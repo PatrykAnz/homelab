@@ -4,6 +4,7 @@
 
 - K3s cluster with kubectl configured
 - Tailscale for remote access
+- `az`, `helm`, `kubectl` and `terraform` on the machine you bootstrap from
 - Azure subscription with:
   - Resource Group
   - Key Vault
@@ -29,10 +30,11 @@ Install the local tooling, ArgoCD and External Secrets Operator:
 pip install -r requirements.txt
 pre-commit install
 kubectl create namespace argocd
+kubectl create namespace monitoring   # Grafana's ExternalSecret needs it before the chart does
 kubectl apply -k bootstrap/argocd --server-side --force-conflicts
 helm repo add external-secrets https://charts.external-secrets.io
 helm install external-secrets external-secrets/external-secrets \
-  --version 2.15.0 --namespace external-secrets --create-namespace
+  --version 0.20.4 --namespace external-secrets --create-namespace
 ```
 
 Create the secret store ([External Secrets](#external-secrets-azure-key-vault)), then hand the
@@ -169,6 +171,7 @@ mkdir -p secrets
 )
 docker run --rm -it -v "$(pwd):/out" eclipse-mosquitto:2 \
   mosquitto_passwd -c /out/passwd "$MQTT_USER"
+sudo chown 1883:1883 passwd   # the broker's user; without this it stops at startup
 ```
 
 The first prompt creates the local-only Compose secret; the second sets the broker password hash.
@@ -179,6 +182,16 @@ Start stack:
 ```bash
 docker compose up -d
 ```
+
+Merging an update to a Compose file does not deploy it. On the host, in the service directory:
+
+```bash
+git pull
+docker compose up -d
+```
+
+After a change to `mosquitto.conf` alone, recreate the broker, because Compose does not notice it:
+`docker compose up -d --force-recreate mosquitto`.
 
 ## KOReader Sync Setup
 
@@ -192,7 +205,9 @@ Create the WebDAV login (bcrypt hash; the password is read from the prompt, not 
 ```bash
 cd host-services/koreader-sync
 mkdir -p data secrets
-(umask 077; docker run --rm -it httpd:2.4-alpine htpasswd -nB koreader > secrets/htpasswd)
+docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD/secrets:/out" httpd:2.4-alpine \
+  htpasswd -cB /out/htpasswd koreader
+chmod 600 secrets/htpasswd
 docker compose up -d
 ```
 
