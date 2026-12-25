@@ -98,6 +98,13 @@ ARGOCD_IP=$(kubectl -n argocd get svc argocd-server -o jsonpath='{.spec.clusterI
 sudo tailscale serve --bg --https=8444 "https+insecure://$ARGOCD_IP:443"
 ```
 
+### Grafana access
+
+```bash
+GRAFANA_IP=$(kubectl -n monitoring get svc kube-prometheus-stack-grafana -o jsonpath='{.spec.clusterIP}')
+sudo tailscale serve --bg --https=8445 "http://$GRAFANA_IP:80"
+```
+
 Repeat this if the Service is ever recreated, because its ClusterIP changes.
 
 ### Upgrades of ArgoCD and External Secrets
