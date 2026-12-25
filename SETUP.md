@@ -2,16 +2,56 @@
 
 ## Prerequisites
 
-- K3s cluster with kubectl configured
+- K3s cluster with kubectl configured (see [K3s](#k3s))
 - Tailscale for remote access
 - `az`, `helm`, `kubectl` and `terraform` on the machine you bootstrap from
-- Azure subscription with:
-  - Resource Group
-  - Key Vault
-  - Storage Account (for Terraform state)
-  - User Assigned Identity (for GitHub OIDC)
+- Azure subscription. Terraform creates the rest: resource group, Key Vault, storage account for
+  its own state and the GitHub identity (see [Terraform Setup](#terraform-setup))
 - GitHub repository secrets configured (see [CI/CD Setup](#cicd-setup))
 - Azure Key Vault secrets configured (see [Azure Key Vault Secrets](#azure-key-vault-secrets))
+
+## K3s
+
+The node joins the tailnet by itself. `/etc/k3s-vpn-auth.env` holds `name=tailscale,joinKey=<auth-key>`
+and must be readable only by root:
+
+```bash
+curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.34.13+k3s1 sh -s - server \
+  --vpn-auth-file=/etc/k3s-vpn-auth.env
+```
+
+## Terraform Setup
+
+For local Terraform runs, sign in with `az login` first. The backend uses Microsoft Entra ID;
+GitHub Actions uses OIDC. The first apply must be run by an Azure identity allowed to manage the
+resource group and its role assignments. The GitHub identity is limited to Contributor and User
+Access Administrator at that resource-group scope; it is not a subscription Owner.
+
+The GitHub `production` environment is restricted to `main` and requires an approval.
+Use a dedicated storage account for Terraform state; its containers are private and shared-key
+authentication is disabled.
+
+The storage account for the state is created by this same code, so the very first run keeps its state
+on your disk:
+
+```bash
+cd infra/terraform
+cp terraform.tfvars.example terraform.tfvars   # edit values
+terraform init
+terraform plan
+terraform apply
+```
+
+Give your own account the "Storage Blob Data Contributor" role on the new storage account (Terraform
+gives it only to the GitHub identity), wait a few minutes, then move the state there:
+
+```bash
+cp terraform.tf.example terraform.tf           # edit values
+terraform init -migrate-state
+rm terraform.tfstate terraform.tfstate.backup  # they contain secrets
+```
+
+Later runs need only `terraform init`, `plan` and `apply`.
 
 ## Azure Key Vault Secrets
 
@@ -97,30 +137,6 @@ kubectl get clustersecretstore azure-key-vault-store   # STATUS must be Valid / 
   same apply, so update `azure-creds` (above) immediately after it.
 - `terraform output external_secrets_password_expires` is the hard deadline. Put a calendar
   reminder a month before `rotation_due` and run plan/apply then, not on the expiry day.
-
-## Terraform Setup
-
-Remove .example from files and edit values:
-terraform.tfvars.example -> terraform.tfvars
-terraform.tf.example -> terraform.tf
-
-For local Terraform runs, sign in with `az login` first. The backend uses Microsoft Entra ID;
-GitHub Actions uses OIDC. The first apply must be run by an Azure identity allowed to manage the
-resource group and its role assignments. The GitHub identity is limited to Contributor and User
-Access Administrator at that resource-group scope; it is not a subscription Owner.
-
-The GitHub `production` environment is restricted to `main` and requires an approval.
-Use a dedicated storage account for Terraform state; its containers are private and shared-key
-authentication is disabled.
-
-Run:
-
-```bash
-cd infra/terraform
-terraform init
-terraform plan
-terraform apply
-```
 
 ## CI/CD Setup
 
