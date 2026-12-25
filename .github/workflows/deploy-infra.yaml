@@ -6,17 +6,24 @@ on:
       - main
     paths:
       - "infra/terraform/**"
-      - ".github/workflows/*.yaml"
+      - ".github/workflows/deploy-infra.yaml"
+      - ".github/workflows/terraform-*.yaml"
   pull_request:
     branches:
       - main
     paths:
       - "infra/terraform/**"
-      - ".github/workflows/*.yaml"
+      - ".github/workflows/deploy-infra.yaml"
+      - ".github/workflows/terraform-*.yaml"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# One run on main at a time: an older apply must never run after a newer one.
+concurrency:
+  group: deploy-infra-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # ============================================
@@ -31,6 +38,8 @@ jobs:
         working-directory: infra/terraform
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: "~> 1.5"

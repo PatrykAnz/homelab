@@ -4,6 +4,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
@@ -12,6 +14,8 @@ updates:
     directory: /infra/terraform
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       terraform:
         patterns: ["*"]
@@ -22,8 +26,12 @@ updates:
       - /host-services/koreader-sync
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
