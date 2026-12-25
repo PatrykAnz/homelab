@@ -20,7 +20,6 @@ services:
       - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - ./passwd:/mosquitto/config/passwd:ro
       - mosquitto_data:/mosquitto/data
-      - mosquitto_log:/mosquitto/log
     healthcheck:
       test:
         - CMD-SHELL
@@ -87,5 +86,4 @@ services:
 
 volumes:
   mosquitto_data:
-  mosquitto_log:
   zigbee2mqtt_data:
