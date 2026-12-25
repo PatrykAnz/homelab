@@ -12,14 +12,43 @@ spec:
     helm:
       skipCrds: false
       values: |
+        # K3s runs these in one process without separate metrics endpoints, so their "down" alerts
+        # would fire forever.
+        kubeControllerManager:
+          enabled: false
+        kubeEtcd:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+
+        kubelet:
+          serviceMonitor:
+            metricRelabelings:
+              # Chart default, repeated because this list replaces it.
+              - action: drop
+                sourceLabels: [__name__, le]
+                regex: (csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)(\.0)?
+              # The K3s kubelet endpoint repeats every control plane metric (~45% of all series).
+              - action: drop
+                sourceLabels: [__name__]
+                regex: (apiserver|etcd|scheduler|workqueue|watch_cache)_.*
+
         prometheus-node-exporter:
           enabled: true
+          resources:
+            limits:
+              memory: 128Mi
           tolerations:
             - operator: Exists
           hostRootFsMount:
             enabled: false
 
         prometheusOperator:
+          resources:
+            limits:
+              memory: 256Mi
           admissionWebhooks:
             failurePolicy: Ignore
 
@@ -35,6 +64,17 @@ spec:
             enabled: true
             size: 5Gi
 
+          resources:
+            requests:
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+
+          sidecar:
+            resources:
+              limits:
+                memory: 256Mi
+
           service:
             type: ClusterIP
 
@@ -49,6 +89,11 @@ spec:
         prometheus:
           prometheusSpec:
             retention: 30d
+            resources:
+              requests:
+                memory: 1Gi
+              limits:
+                memory: 2Gi
             storageSpec:
               volumeClaimTemplate:
                 spec:
@@ -59,7 +104,32 @@ spec:
 
         alertmanager:
           enabled: true
+          config:
+            route:
+              group_by: [alertname, namespace]
+              receiver: phone
+              repeat_interval: 24h
+              routes:
+                - receiver: "null"
+                  matchers:
+                    - alertname =~ "Watchdog|InfoInhibitor"
+                - receiver: "null"
+                  matchers:
+                    - severity = "info"
+            receivers:
+              - name: "null"
+              # Home Assistant forwards these to the phone (see SETUP.md).
+              - name: phone
+                webhook_configs:
+                  - url_file: /etc/alertmanager/secrets/alertmanager-webhook/url
           alertmanagerSpec:
+            secrets:
+              - alertmanager-webhook
+            resources:
+              requests:
+                memory: 64Mi
+              limits:
+                memory: 256Mi
             storage:
               volumeClaimTemplate:
                 spec:
@@ -70,6 +140,9 @@ spec:
 
         kube-state-metrics:
           enabled: true
+          resources:
+            limits:
+              memory: 256Mi
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

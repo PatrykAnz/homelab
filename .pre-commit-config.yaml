@@ -51,7 +51,11 @@ repos:
 
       - id: kubeconform
         name: kubeconform linter
-        entry: kubeconform -summary -strict -ignore-missing-schemas -skip CustomResourceDefinition
+        entry: >-
+          kubeconform -summary -strict
+          -schema-location default
+          -schema-location https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
+          -skip Kustomization
         language: golang
         additional_dependencies:
           - github.com/yannh/kubeconform/cmd/kubeconform@v0.7.0

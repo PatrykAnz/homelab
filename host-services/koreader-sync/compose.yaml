@@ -12,6 +12,7 @@ services:
   webdav:
     image: rclone/rclone:1.76.1
     restart: unless-stopped
+    mem_limit: 256m
     user: "1000:1000" # owner of ./data on the host, so host scripts can read it
     command:
       - serve
