@@ -22,5 +22,8 @@ jobs:
           persist-credentials: false
       - name: gitleaks
         run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --redact --no-banner .
+      # The same build ArgoCD runs, so a broken resource list fails here and not in the cluster.
+      - name: kustomize build
+        run: kubectl kustomize . > /dev/null
       - name: kubeconform
         run: pipx run --spec "$(cat requirements.txt)" pre-commit run kubeconform --all-files --show-diff-on-failure
