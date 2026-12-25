@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - platform/external-secrets
   - platform/kube-prometheus-stack
+  - platform/logging

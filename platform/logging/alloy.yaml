@@ -1,0 +1,106 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: alloy
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://grafana.github.io/helm-charts
+    targetRevision: 1.17.0
+    chart: alloy
+    helm:
+      values: |
+        alloy:
+          enableReporting: false
+          configMap:
+            content: |
+              // Pods
+              discovery.kubernetes "pods" {
+                role = "pod"
+              }
+              discovery.relabel "pods" {
+                targets = discovery.kubernetes.pods.targets
+                rule {
+                  source_labels = ["__meta_kubernetes_namespace"]
+                  target_label  = "namespace"
+                }
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_name"]
+                  target_label  = "pod"
+                }
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_container_name"]
+                  target_label  = "container"
+                }
+              }
+              loki.source.kubernetes "pods" {
+                targets    = discovery.relabel.pods.output
+                forward_to = [loki.write.loki.receiver]
+              }
+
+              // Docker containers on the host (Home Assistant and others), under namespace="docker"
+              discovery.docker "host" {
+                host = "unix:///var/run/docker.sock"
+              }
+              discovery.relabel "docker" {
+                targets = discovery.docker.host.targets
+                rule {
+                  target_label = "namespace"
+                  replacement  = "docker"
+                }
+                rule {
+                  source_labels = ["__meta_docker_container_name"]
+                  regex         = "/(.*)"
+                  target_label  = "container"
+                }
+              }
+              loki.source.docker "host" {
+                host       = "unix:///var/run/docker.sock"
+                targets    = discovery.relabel.docker.output
+                forward_to = [loki.write.loki.receiver]
+              }
+
+              loki.write "loki" {
+                endpoint {
+                  url = "http://loki:3100/loki/api/v1/push"
+                }
+              }
+          # The Docker socket gives control of the host, so nothing else may run in this pod.
+          mounts:
+            extra:
+              - name: docker-socket
+                mountPath: /var/run/docker.sock
+          resources:
+            requests:
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+
+        controller:
+          volumes:
+            extra:
+              - name: docker-socket
+                hostPath:
+                  path: /var/run/docker.sock
+                  type: Socket
+
+        # The chart default also reads every Secret in the cluster.
+        rbac:
+          rules:
+            - apiGroups: [""]
+              resources: ["pods", "pods/log", "namespaces"]
+              verbs: ["get", "list", "watch"]
+          clusterRules: # the chart fails to render an empty list
+            - nonResourceURLs: ["/metrics"]
+              verbs: ["get"]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: logging
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    automated:
+      prune: true
+      selfHeal: true

@@ -16,6 +16,8 @@ Personal Kubernetes homelab running on K3s with GitOps.
 
 **Networking:** Tailscale
 
+**Observability:** Prometheus and Grafana, Loki with Alloy for pod and Docker logs (14 days), alerts to the phone through Home Assistant
+
 **Home Automation:** Mosquitto, Zigbee2MQTT, Home Assistant (Docker on host)
 
 See [SETUP.md](SETUP.md) for prerequisites and bootstrap instructions.
