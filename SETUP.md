@@ -156,6 +156,17 @@ printf '%s' "$URL" | kubectl -n monitoring create secret generic alertmanager-we
 In Home Assistant, add an automation with a `webhook` trigger using the same ID (`local_only: true`) and
 a `notify.mobile_app_<phone>` action that reads `trigger.json.alerts`.
 
+### When the whole server is down
+
+Nothing on the server can report that, so `host-services/heartbeat/heartbeat.sh` pings an outside monitor
+such as healthchecks.io while containers, K3s, the disk and the backups are fine. Create a check there
+with a 5 minute period and a 15 minute grace time, then on the host:
+
+```bash
+(umask 077; read -rp "Ping URL: " URL; printf '%s' "$URL" > ~/.config/heartbeat-url)
+(crontab -l; echo '*/5 * * * * $HOME/homelab/host-services/heartbeat/heartbeat.sh >> $HOME/backups/heartbeat.log 2>&1') | crontab -
+```
+
 ## CI/CD Setup
 
 The public workflow reports only whether the plan has changes. It does not publish plan output or
