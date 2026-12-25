@@ -12,6 +12,29 @@ spec:
     helm:
       skipCrds: false
       values: |
+        # K3s runs these in one process without separate metrics endpoints, so their "down" alerts
+        # would fire forever.
+        kubeControllerManager:
+          enabled: false
+        kubeEtcd:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+
+        kubelet:
+          serviceMonitor:
+            metricRelabelings:
+              # Chart default, repeated because this list replaces it.
+              - action: drop
+                sourceLabels: [__name__, le]
+                regex: (csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)(\.0)?
+              # The K3s kubelet endpoint repeats every control plane metric (~45% of all series).
+              - action: drop
+                sourceLabels: [__name__]
+                regex: (apiserver|etcd|scheduler|workqueue|watch_cache)_.*
+
         prometheus-node-exporter:
           enabled: true
           tolerations:
@@ -35,6 +58,12 @@ spec:
             enabled: true
             size: 5Gi
 
+          resources:
+            requests:
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+
           service:
             type: ClusterIP
 
@@ -49,6 +78,11 @@ spec:
         prometheus:
           prometheusSpec:
             retention: 30d
+            resources:
+              requests:
+                memory: 1Gi
+              limits:
+                memory: 2Gi
             storageSpec:
               volumeClaimTemplate:
                 spec:
