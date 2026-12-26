@@ -1,0 +1,12 @@
+# helm chart external-secrets/external-secrets. Limits are over twice the highest use seen in 30 days.
+resources:
+  limits:
+    memory: 256Mi
+webhook:
+  resources:
+    limits:
+      memory: 256Mi
+certController:
+  resources:
+    limits:
+      memory: 256Mi

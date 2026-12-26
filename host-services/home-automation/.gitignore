@@ -1,4 +1,4 @@
-# Runtime state — bind-mounted into HA (DB + backups)
+# Runtime state, bind-mounted into HA (DB + backups)
 homeassistant/
 
 # Secrets

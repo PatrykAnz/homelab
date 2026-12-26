@@ -4,10 +4,10 @@ metadata:
   name: kube-prometheus-stack
   namespace: argocd
 spec:
-  project: default
+  project: homelab
   source:
     repoURL: https://prometheus-community.github.io/helm-charts
-    targetRevision: 81.2.2
+    targetRevision: 96.8.2
     chart: kube-prometheus-stack
     helm:
       skipCrds: false
@@ -69,6 +69,12 @@ spec:
               memory: 512Mi
             limits:
               memory: 1Gi
+
+          additionalDataSources:
+            - name: Loki
+              type: loki
+              access: proxy
+              url: http://loki.logging.svc:3100
 
           sidecar:
             resources:

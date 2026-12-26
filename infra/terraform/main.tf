@@ -62,7 +62,6 @@ module "resource_group_rbac_admin_role_assignment" {
 module "github_federated_credential" {
   source                    = "./modules/azure_federated_identity_credential"
   name                      = "${var.github_organization_target}-${var.github_repository}-${var.environment}"
-  resource_group_name       = var.resource_group_name
   user_assigned_identity_id = module.user_assigned_identity.user_assinged_identity_id
   subject                   = "repo:${var.github_organization_target}/${var.github_repository}:environment:${var.environment}"
   audience_name             = local.default_audience_name

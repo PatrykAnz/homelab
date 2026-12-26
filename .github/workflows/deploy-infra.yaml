@@ -26,9 +26,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # ============================================
   # Validate pull requests without Azure credentials.
-  # ============================================
   terraform-validate:
     name: Terraform Validate
     if: github.event_name == 'pull_request'
@@ -48,9 +46,7 @@ jobs:
       - run: terraform init -backend=false -input=false
       - run: terraform validate -no-color
 
-  # ============================================
   # Plan runs only on main in the protected environment.
-  # ============================================
   terraform-plan:
     name: Terraform Plan
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -73,10 +69,8 @@ jobs:
       TF_GITHUB_ORG: ${{ secrets.TF_GITHUB_ORG }}
       TF_GITHUB_REPO: ${{ secrets.TF_GITHUB_REPO }}
 
-  # ============================================
   # The apply job itself waits for production environment approval;
   # a separate approval job would not pass its environment identity on.
-  # ============================================
   terraform-apply:
     name: Terraform Apply
     needs: terraform-plan
