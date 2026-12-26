@@ -8,6 +8,19 @@ resource "azurerm_storage_account" "storage_account" {
   allow_nested_items_to_be_public = var.allow_nested_items_to_be_public
   shared_access_key_enabled       = false
   https_traffic_only_enabled      = true
+
+  # Every apply overwrites the state file, so keep old and deleted versions of it.
+  blob_properties {
+    versioning_enabled = true
+
+    delete_retention_policy {
+      days = 30
+    }
+
+    container_delete_retention_policy {
+      days = 30
+    }
+  }
 }
 
 resource "azurerm_storage_container" "tfstate" {
